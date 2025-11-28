@@ -1,6 +1,9 @@
 import React, { useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, Clock } from "lucide-react";
 import { cn } from "../lib/utils";
+import { useAddTimelineMutation } from "../data/queries/chat";
+import { Button } from "./ui/button";
+import Spinner from "./ui/spinner";
 
 export interface Deliverable {
   title: string;
@@ -10,6 +13,7 @@ export interface Deliverable {
 export interface Workstream {
   title: string;
   description: string;
+  durationWeeks?: number;
   deliverables: Deliverable[];
 }
 
@@ -19,12 +23,57 @@ export interface ProjectPlanData {
 
 interface ProjectPlanProps {
   data: ProjectPlanData;
+  chatId?: string;
+  provider?: 'openai' | 'gemini';
+  model?: string;
 }
 
-export function ProjectPlan({ data }: ProjectPlanProps) {
+export function ProjectPlan({ data, chatId, provider, model }: ProjectPlanProps) {
+  const addTimelineMutation = useAddTimelineMutation();
+
+  // Check if any workstream has durationWeeks
+  const hasTimeline = data.workstreams.some(ws => ws.durationWeeks !== undefined);
+
+  const handleAddTimeline = async () => {
+    if (!chatId) return;
+
+    try {
+      await addTimelineMutation.mutateAsync({
+        chatId,
+        provider,
+        model
+      });
+    } catch (error) {
+      console.error('Failed to add timeline:', error);
+    }
+  };
+
   return (
     <div className="border border-border rounded-lg p-6 bg-background text-foreground">
-      <h2 className="text-2xl font-bold mb-6">Project Workstreams</h2>
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-2xl font-bold">Project Workstreams</h2>
+        {!hasTimeline && chatId && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleAddTimeline}
+            disabled={addTimelineMutation.isPending}
+            className="flex items-center gap-2"
+          >
+            {addTimelineMutation.isPending ? (
+              <>
+                <Spinner />
+                Adding Timeline...
+              </>
+            ) : (
+              <>
+                <Clock className="w-4 h-4" />
+                Add Timeline
+              </>
+            )}
+          </Button>
+        )}
+      </div>
       <div className="space-y-4">
         {data.workstreams.map((workstream, index) => (
           <WorkstreamItem
@@ -56,7 +105,15 @@ function WorkstreamItem({ workstream, letter }: WorkstreamItemProps) {
           {letter}
         </div>
         <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-lg text-foreground">{workstream.title}</h3>
+          <div className="flex items-center gap-2">
+            <h3 className="font-semibold text-lg text-foreground">{workstream.title}</h3>
+            {workstream.durationWeeks !== undefined && (
+              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-primary/10 text-primary text-xs font-medium">
+                <Clock className="w-3 h-3" />
+                {workstream.durationWeeks} {workstream.durationWeeks === 1 ? 'week' : 'weeks'}
+              </span>
+            )}
+          </div>
           {!isExpanded && (
             <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
               {workstream.description}

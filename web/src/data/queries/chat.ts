@@ -115,3 +115,32 @@ export function useDeleteChatMutation() {
     },
   });
 }
+
+// Add timeline to project plan
+export function useAddTimelineMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      chatId,
+      provider,
+      model,
+    }: {
+      chatId: string;
+      provider?: 'openai' | 'gemini';
+      model?: string;
+    }) => {
+      const response = await apiClient.post<{ message: any }>(
+        `/chats/${chatId}/actions/add-timeline`,
+        { provider, model }
+      );
+      return response.data;
+    },
+    onSuccess: (_, variables) => {
+      // Invalidate the specific chat query to refetch messages
+      queryClient.invalidateQueries({ queryKey: chatKeys.detail(variables.chatId) });
+      // Also invalidate the chat list to update the updatedAt timestamp
+      queryClient.invalidateQueries({ queryKey: chatKeys.list() });
+    },
+  });
+}

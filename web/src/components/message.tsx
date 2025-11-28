@@ -42,7 +42,19 @@ export function MessageContainer({
     );
 }
 
-export function MessageContent({ content, role }: { content: string; role: Message["role"] }) {
+export function MessageContent({
+    content,
+    role,
+    chatId,
+    provider,
+    model
+}: {
+    content: string;
+    role: Message["role"];
+    chatId?: string;
+    provider?: 'openai' | 'gemini';
+    model?: string;
+}) {
     // Only parse project plans for assistant messages
     if (role === "assistant") {
         const parsed = parseProjectPlan(content);
@@ -52,7 +64,14 @@ export function MessageContent({ content, role }: { content: string; role: Messa
                 {parsed.beforePlan && (
                     <div className="whitespace-pre-wrap">{parsed.beforePlan}</div>
                 )}
-                {parsed.plan && <ProjectPlan data={parsed.plan} />}
+                {parsed.plan && (
+                    <ProjectPlan
+                        data={parsed.plan}
+                        chatId={chatId}
+                        provider={provider}
+                        model={model}
+                    />
+                )}
                 {parsed.afterPlan && (
                     <div className="whitespace-pre-wrap">{parsed.afterPlan}</div>
                 )}

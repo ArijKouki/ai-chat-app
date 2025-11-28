@@ -1,8 +1,11 @@
 import { FastifyPluginAsync } from 'fastify';
 import { chatStorage } from '../../storage';
 import { LLMFactory } from '../../services/llm';
+import addTimelineAction from './add-timeline';
 
 const chats: FastifyPluginAsync = async (fastify, opts): Promise<void> => {
+  // Register action routes
+  fastify.register(addTimelineAction, { prefix: '' });
   // Create a new chat
   fastify.post('/', async function (request, reply) {
     try {

@@ -134,6 +134,9 @@ export function HomePage () {
                     messages={messages}
                     onSend={handleSendMessage}
                     isLoading={isLoading}
+                    chatId={chatId}
+                    selectedProvider={selectedProvider}
+                    selectedModel={selectedModel}
                 />
             ) : (
                 <EmptyState onCreateChat={handleCreateChat} />
@@ -146,12 +149,18 @@ function ChatWindow ({
     chatName,
     messages,
     onSend,
-    isLoading
+    isLoading,
+    chatId,
+    selectedProvider,
+    selectedModel
 }: {
     chatName: string;
     messages: Message[];
     onSend: (message: string) => void;
     isLoading: boolean;
+    chatId: string;
+    selectedProvider: 'openai' | 'gemini';
+    selectedModel: string;
 }) {
     return <div className={"flex flex-col gap-4"}>
         <h2 className="text-2xl font-semibold">{chatName}</h2>
@@ -162,7 +171,13 @@ function ChatWindow ({
                 model={message.model}
                 key={message.id || index}
             >
-                <MessageContent content={message.content} role={message.role} />
+                <MessageContent
+                    content={message.content}
+                    role={message.role}
+                    chatId={chatId}
+                    provider={selectedProvider}
+                    model={selectedModel}
+                />
             </MessageContainer>
         ))}
         {isLoading && <AssistantLoadingIndicator />}
