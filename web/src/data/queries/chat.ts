@@ -50,7 +50,12 @@ export function useCreateChatMutation() {
       const response = await apiClient.post<Chat>("/chats", request);
       return response.data;
     },
-    onSuccess: () => {
+    onSuccess: (newChat) => {
+      // Optimistically add the new chat to the cache
+      queryClient.setQueryData<Chat[]>(chatKeys.list(), (oldChats = []) => {
+        return [newChat, ...oldChats];  // Add new chat at the beginning
+      });
+      // Still invalidate to ensure data is fresh
       queryClient.invalidateQueries({ queryKey: chatKeys.list() });
     },
   });
